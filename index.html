@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="tr" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vekto — Yüzlerce WhatsApp Grubunu Tek Merkezden Yönetin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+            display: ['Space Grotesk', 'Plus Jakarta Sans', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            obsidian: '#06080C',
+            carbon: '#0C1017',
+            surface: '#121822',
+            cloud: '#F6F7FA',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
+    }
+    .glass-nav {
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .hero-grid {
+      background-size: 44px 44px;
+      background-image:
+        linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+    }
+    .dark .hero-grid {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    @keyframes floatGentle {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(0.4deg); }
+    }
+    .live-dot {
+      animation: pulseDot 2s infinite ease-in-out;
+    }
+    .float-card {
+      animation: floatSlow 6.5s ease-in-out infinite;
+    }
+    .float-badge {
+      animation: floatGentle 5s ease-in-out infinite;
+    }
+    .reveal-item {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal-item.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    .nav-view-btn.is-active {
+      background-color: rgba(16, 185, 129, 0.12);
+      color: #059669;
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+    .dark .nav-view-btn.is-active {
+      background-color: rgba(16, 185, 129, 0.16);
+      color: #34d399;
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+    #threeHeroCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 1;
+    }
+  </style>
+</head>
+<body class="bg-cloud text-slate-900 dark:bg-obsidian dark:text-zinc-100 transition-colors duration-300 selection:bg-emerald-500/20 selection:text-emerald-700 dark:selection:text-emerald-300">
+
+  <!-- ÜST GEZİNTİ ÇUBUĞU (STICKY LIQUID GLASS NAVBAR) -->
+  <header class="sticky top-0 z-40 glass-nav bg-white/85 dark:bg-obsidian/85 border-b border-slate-200/80 dark:border-white/[0.07]">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <!-- Marka Logosu -->
+      <button type="button" onclick="switchView('home', 'top')" class="flex items-center gap-3 group text-left">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-obsidian flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 6l8 13L20 6" />
+            <circle cx="12" cy="6" r="2" fill="currentColor" />
+          </svg>
+        </div>
+        <div class="flex items-center gap-2">
+          <span class="text-lg font-extrabold tracking-tight font-display">Vekto</span>
+          <span class="hidden sm:inline-block text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+            Operasyon Ağı
+          </span>
+        </div>
+      </button>
+
+      <!-- Çoklu Görünüm & Sayfa Gezintisi -->
+      <nav class="hidden lg:flex items-center gap-1.5 text-xs font-semibold">
+        <button type="button" data-view-nav="home" onclick="switchView('home', 'top')" class="nav-view-btn is-active px-3 py-1.5 rounded-xl border border-transparent text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-all">
+          Ana Sayfa
+        </button>
+        <button type="button" onclick="switchView('home', 'nasil-calisir')" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-all">
+          Nasıl Çalışır?
+        </button>
+        <button type="button" onclick="switchView('home', 'sektorler')" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-all">
+          Sektörler
+        </button>
+        <button type="button" onclick="switchView('home', 'fiyatlandirma')" class="px-3 py-1.5 rounded-xl text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/[0.05] transition-all">
+          Fiyatlandırma
+        </button>
+        <button type="button" data-view-nav="about" onclick="switchView('about', 'top')" class="nav-view-btn px-3 py-1.5 rounded-xl border border-transparent text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-all">
+          Hakkımızda
+        </button>
+        <button type="button" data-view-nav="meeting" onclick="switchView('meeting', 'top')" class="nav-view-btn px-3 py-1.5 rounded-xl border border-transparent text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-all">
+          Toplantı Planla
+        </button>
+        <button type="button" data-view-nav="contact" onclick="switchView('contact', 'top')" class="nav-view-btn px-3 py-1.5 rounded-xl border border-transparent text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] transition-all">
+          İletişim
+        </button>
+      </nav>
+
+      <!-- Sağ Kontroller -->
+      <div class="flex items-center gap-2">
+        <!-- Tema Değiştirici (Aydınlık Varsayılan / Koyu Opsiyonel) -->
+        <button id="themeToggle" type="button" aria-label="Tema Değiştir" title="Aydınlık / Koyu Tema" class="p-2.5 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-slate-700 dark:text-zinc-300 transition-colors">
+          <!-- Aydınlık moddayken Ay ikonu görünür -->
+          <svg id="moonIcon" class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+          <!-- Koyu moddayken Güneş ikonu görünür -->
+          <svg id="sunIcon" class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+        </button>
+
+        <button type="button" onclick="openDemoModal('Panel Erişimi & Demo')" class="hidden sm:inline-flex px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-slate-200/60 dark:hover:bg-white/[0.06] transition-colors">
+          Panel Girişi
+        </button>
+
+        <button type="button" onclick="switchView('meeting', 'top')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold shadow-lg shadow-emerald-600/20 transition-all">
+          Görüşme Planla
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobil Alt Hızlı Görünüm Şeridi -->
+    <div class="flex lg:hidden items-center gap-1.5 px-4 py-2 overflow-x-auto border-t border-slate-200/70 dark:border-white/[0.06] bg-white/90 dark:bg-obsidian/90 text-xs font-semibold">
+      <button type="button" onclick="switchView('home', 'top')" class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-white/[0.06] whitespace-nowrap">Ana Sayfa</button>
+      <button type="button" onclick="switchView('about', 'top')" class="px-3 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] whitespace-nowrap">Hakkımızda</button>
+      <button type="button" onclick="switchView('meeting', 'top')" class="px-3 py-1 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 whitespace-nowrap">Toplantı Planla</button>
+      <button type="button" onclick="switchView('contact', 'top')" class="px-3 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] whitespace-nowrap">İletişim</button>
+      <button type="button" onclick="switchView('home', 'fiyatlandirma')" class="px-3 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-white/[0.06] whitespace-nowrap">Fiyatlar</button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- GÖRÜNÜM 1: ANA SAYFA (TEK SAYFA KAYDIRMA + CANLI SİMÜLASYON + 3B)    -->
+  <!-- ===================================================================== -->
+  <div id="view-home" class="app-view">
+    <!-- HERO BÖLÜMÜ + THREE.JS 3B SAHNE + CANLI KOKPİT -->
+    <section id="top" class="relative overflow-hidden hero-grid pt-12 pb-20 lg:pt-16 lg:pb-28 border-b border-slate-200/80 dark:border-white/[0.06]">
+      <!-- Three.js 3B Operasyon Ağ Katmanı -->
+      <canvas id="threeHeroCanvas" aria-hidden="true"></canvas>
+      <div class="pointer-events-none absolute -top-28 left-1/2 -translate-x-1/2 w-[780px] h-[340px] rounded-full bg-emerald-500/10 blur-[120px]"></div>
+
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div class="grid lg:grid-cols-12 gap-12 lg:gap-10 items-center">
+
+          <!-- Sol Kolon: Değer Önerisi -->
+          <div class="lg:col-span-6 space-y-6">
+            <div class="float-badge inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-white/90 dark:bg-white/[0.05] border border-slate-200/90 dark:border-white/10 shadow-sm">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 live-dot"></span>
+              <span class="text-xs font-semibold text-slate-700 dark:text-zinc-300">Çok Sektörlü WhatsApp Grup Operasyon Merkezi</span>
+            </div>
+
+            <h1 class="text-3xl sm:text-5xl lg:text-[54px] font-extrabold tracking-tight leading-[1.08] text-slate-950 dark:text-white">
+              WhatsApp Gruplarını Kaostan Çıkarın, <span class="text-emerald-600 dark:text-emerald-400">Tek Tıkla Yayınlayın.</span>
+            </h1>
+
+            <p class="text-base sm:text-lg text-slate-600 dark:text-zinc-400 leading-relaxed max-w-xl">
+              Lojistik, toptan satış, bayi ağları, saha servis veya emlak fark etmez; yüzlerce WhatsApp grubuna her gün tek tek mesaj kopyalayıp yapıştırmaya son verin. Gruplarınızı şablonlayın, ön izleyin ve doğal hızında güvenle yayınlayın.
+            </p>
+
+            <!-- Ana Aksiyon Butonları -->
+            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-1">
+              <button type="button" onclick="switchView('meeting', 'top')" class="px-6 py-3.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-obsidian font-bold text-sm hover:opacity-90 transition-all shadow-xl shadow-slate-900/15 dark:shadow-white/5 flex items-center justify-center gap-2">
+                <span>30 Dk Tanışma & Demo Planla</span>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+              </button>
+              <button type="button" onclick="scrollToSection('canli-kokpit')" class="px-6 py-3.5 rounded-2xl bg-white/90 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 text-slate-800 dark:text-zinc-200 font-semibold text-sm hover:bg-slate-100 dark:hover:bg-white/[0.08] transition-all text-center">
+                Canlı Simülasyonu Dene ↓
+              </button>
+            </div>
+
+            <!-- Alt Güven Maddeleri -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-slate-200/80 dark:border-white/[0.07] text-xs text-slate-600 dark:text-zinc-400">
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">✓</span>
+                <span>QR veya 8 Haneli Kod</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">✓</span>
+                <span>Akıllı Hız Koruması</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-5 h-5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold">✓</span>
+                <span>Firma Bazlı İzolasyon</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sağ Kolon: Süzülen İnteraktif Ön İzleme Kokpiti -->
+          <div id="canli-kokpit" class="lg:col-span-6 float-card">
+            <div class="rounded-3xl bg-white/95 dark:bg-carbon border border-slate-200/90 dark:border-white/10 shadow-2xl shadow-slate-900/10 dark:shadow-black/80 overflow-hidden">
+
+              <!-- Kokpit Üst Barı -->
+              <div class="px-5 py-3.5 bg-slate-100/90 dark:bg-white/[0.03] border-b border-slate-200/80 dark:border-white/[0.07] flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 live-dot"></span>
+                  <span class="text-xs font-mono font-semibold text-slate-700 dark:text-zinc-300">CANLI ÖN İZLEME · HAT BAĞLI</span>
+                </div>
+                <span class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                  İnteraktif Demo
+                </span>
+              </div>
+
+              <div class="p-5 sm:p-6 space-y-5">
+                <!-- Sektör Şablonu Seçici -->
+                <div>
+                  <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-2">
+                    1. Örnek Sektör Senaryosu Seçin
+                  </label>
+                  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="demoSectorBtns">
+                    <button type="button" data-sector="lojistik" class="sector-pill px-3 py-2 rounded-xl text-xs font-semibold border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 transition-all">
+                      Lojistik & Yük
+                    </button>
+                    <button type="button" data-sector="toptan" class="sector-pill px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-white/20 transition-all">
+                      Toptan & Bayi
+                    </button>
+                    <button type="button" data-sector="servis" class="sector-pill px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-white/20 transition-all">
+                      Saha Servis
+                    </button>
+                    <button type="button" data-sector="emlak" class="sector-pill px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-white/20 transition-all">
+                      İnşaat & Emlak
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Hedef Grup Kümesi -->
+                <div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-2xl bg-slate-50 dark:bg-white/[0.025] border border-slate-200/80 dark:border-white/[0.07]">
+                  <div>
+                    <span class="text-[11px] text-slate-500 dark:text-zinc-400 block">Seçili Grup Şablonu</span>
+                    <span id="demoGroupTitle" class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white">Marmara & İç Anadolu Nakliye Grupları</span>
+                  </div>
+                  <span id="demoGroupCount" class="font-mono text-xs font-bold px-3 py-1 rounded-xl bg-slate-900 dark:bg-white/10 text-white">
+                    84 Grup Seçili
+                  </span>
+                </div>
+
+                <!-- Düzenlenebilir Mesaj Alanı -->
+                <div>
+                  <div class="flex items-center justify-between mb-1.5">
+                    <label for="demoMessageInput" class="text-[11px] font-mono uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+                      2. Yayınlanacak Mesaj (Düzenleyebilirsiniz)
+                    </label>
+                    <span class="text-[11px] font-mono text-slate-400">Aralık: 8–12 sn</span>
+                  </div>
+                  <textarea id="demoMessageInput" rows="3" class="w-full rounded-2xl bg-slate-50 dark:bg-obsidian border border-slate-200 dark:border-white/10 p-3.5 text-xs sm:text-[13px] leading-relaxed text-slate-800 dark:text-zinc-200 focus:outline-none focus:border-emerald-500/50 resize-none">İstanbul (Tuzla) yükleme → Ankara / Kayseri teslim. 13.60 tenteli araç ihtiyacı vardır. Peşin ödeme. İletişim: 05XX XXX XX XX</textarea>
+                </div>
+
+                <!-- Simülasyon Çubuğu & Canlı Durum -->
+                <div class="space-y-2.5">
+                  <div class="flex items-center justify-between text-xs">
+                    <span id="simStatusText" class="font-medium text-slate-600 dark:text-zinc-400">Hazır — Tek tıkla akıllı gönderimi test edin</span>
+                    <span id="simCounterText" class="font-mono font-bold text-emerald-600 dark:text-emerald-400">0 / 84</span>
+                  </div>
+                  <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+                    <div id="simProgressBar" class="h-full w-0 bg-emerald-500 rounded-full transition-all duration-300"></div>
+                  </div>
+                </div>
+
+                <!-- Simülasyon Butonları -->
+                <div class="flex items-center gap-3 pt-1">
+                  <button id="btnRunSim" type="button" onclick="toggleSimulation()" class="flex-1 py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-600/20 transition-all">
+                    ▶ Gönderim Simülasyonunu Başlat
+                  </button>
+                  <button type="button" onclick="resetSimulation()" class="py-3 px-4 rounded-2xl border border-slate-200 dark:border-white/10 hover:bg-slate-100 dark:hover:bg-white/[0.06] text-xs font-semibold text-slate-600 dark:text-zinc-300 transition-colors">
+                    Sıfırla
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 ADIMDA NASIL ÇALIŞIR? -->
+    <section id="nasil-calisir" class="py-20 lg:py-24 border-b border-slate-200/80 dark:border-white/[0.06]">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="reveal-item max-w-2xl">
+          <span class="text-xs font-mono font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Kurulum Gerektirmez</span>
+          <h2 class="mt-2 text-2xl sm:text-4xl font-extrabold tracking-tight">3 Adımda Operasyonunuzu Hızlandırın</h2>
+          <p class="mt-3 text-sm sm:text-base text-slate-600 dark:text-zinc-400">
+            Telefonunuza ek uygulama kurmanıza veya karmaşık API ayarlarıyla uğraşmanıza gerek yok. Tarayıcınızdan dakikalar içinde başlayın.
+          </p>
+        </div>
+
+        <div class="mt-12 grid md:grid-cols-3 gap-6">
+          <div class="reveal-item p-7 rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] shadow-sm hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between">
+            <div>
+              <div class="w-11 h-11 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center font-mono font-bold text-sm text-emerald-700 dark:text-emerald-400">
+                01
+              </div>
+              <h3 class="mt-5 text-lg font-bold">WhatsApp Hattınızı Bağlayın</h3>
+              <p class="mt-2.5 text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+                İster klasik <strong>QR Kod</strong> okutarak, ister kamerasız tek telefondan <strong>8 Haneli Eşleştirme Kodu</strong> ile 10 saniyede hattınızı bağlayın. İstediğiniz an tek tıkla bağlantıyı kesin.
+              </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-slate-100 dark:border-white/[0.06] text-xs font-mono text-slate-500 dark:text-zinc-400">
+              Bağlı Cihazlar altyapısı · Saniyeler içinde aktif
+            </div>
+          </div>
+
+          <div class="reveal-item p-7 rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] shadow-sm hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between" style="transition-delay: 90ms;">
+            <div>
+              <div class="w-11 h-11 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center font-mono font-bold text-sm text-emerald-700 dark:text-emerald-400">
+                02
+              </div>
+              <h3 class="mt-5 text-lg font-bold">Gruplarınızı Şablonlayın</h3>
+              <p class="mt-2.5 text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+                Üye olduğunuz yüzlerce grubu bölgeye, müşteri tipine veya departmana göre (örn: <em>Marmara Bayileri</em>, <em>Acil Tedarik</em>) şablon olarak kaydedin ve hazır mesaj kalıpları oluşturun.
+              </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-slate-100 dark:border-white/[0.06] text-xs font-mono text-slate-500 dark:text-zinc-400">
+              400+ grup desteği · Tek tıkla liste yükleme
+            </div>
+          </div>
+
+          <div class="reveal-item p-7 rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] shadow-sm hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between" style="transition-delay: 180ms;">
+            <div>
+              <div class="w-11 h-11 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-center justify-center font-mono font-bold text-sm text-emerald-700 dark:text-emerald-400">
+                03
+              </div>
+              <h3 class="mt-5 text-lg font-bold">Ön İzleyin ve Güvenle Yayınlayın</h3>
+              <p class="mt-2.5 text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+                Canlı WhatsApp balonunda mesajınızı kontrol edin. Akıllı gönderim motoru doğal bekleme aralıklarıyla yayın yaparken istediğiniz an <strong>duraklatıp metni güncelleyebilirsiniz</strong>.
+              </p>
+            </div>
+            <div class="mt-6 pt-4 border-t border-slate-100 dark:border-white/[0.06] text-xs font-mono text-slate-500 dark:text-zinc-400">
+              Anlık ilerleme takibi · Duraklat & Düzenle
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ÇOK SEKTÖRLÜ KULLANIM ALANLARI -->
+    <section id="sektorler" class="py-20 lg:py-24 border-b border-slate-200/80 dark:border-white/[0.06] bg-white/70 dark:bg-carbon/40">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="reveal-item text-center max-w-2xl mx-auto">
+          <span class="text-xs font-mono font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Her Sektöre Uyumlu</span>
+          <h2 class="mt-2 text-2xl sm:text-4xl font-extrabold tracking-tight">WhatsApp Gruplarıyla İş Yapan Tüm Ekipler İçin</h2>
+          <p class="mt-3 text-sm sm:text-base text-slate-600 dark:text-zinc-400">
+            Sadece tek bir sektöre değil; bilgiyi onlarca gruba saniyeler içinde doğru formatta ulaştırması gereken her operasyona göre tasarlandı.
+          </p>
+        </div>
+
+        <div class="reveal-item mt-10 flex flex-wrap justify-center gap-2" id="useCaseTabs">
+          <button type="button" data-tab="uc-lojistik" class="uc-tab px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-slate-900 dark:bg-white text-white dark:text-obsidian transition-all">
+            Lojistik & Nakliye
+          </button>
+          <button type="button" data-tab="uc-toptan" class="uc-tab px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-white dark:bg-white/[0.05] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 transition-all">
+            Toptan Ticaret & Bayi Ağları
+          </button>
+          <button type="button" data-tab="uc-servis" class="uc-tab px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-white dark:bg-white/[0.05] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 transition-all">
+            Saha Teknik Servis
+          </button>
+          <button type="button" data-tab="uc-insaat" class="uc-tab px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-white dark:bg-white/[0.05] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 transition-all">
+            İnşaat & Malzeme Tedarik
+          </button>
+          <button type="button" data-tab="uc-emlak" class="uc-tab px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-white dark:bg-white/[0.05] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 transition-all">
+            Emlak & Portföy Ağları
+          </button>
+        </div>
+
+        <div class="reveal-item mt-8 rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] p-6 sm:p-10 shadow-xl shadow-slate-900/5">
+          <div id="ucContent" class="grid lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-7 space-y-4">
+              <span id="ucBadge" class="inline-block text-xs font-mono font-bold px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                LOJİSTİK & FİLO OPERASYONLARI
+              </span>
+              <h3 id="ucTitle" class="text-xl sm:text-2xl font-extrabold">
+                Yük ve Boş Araç İlanlarını Bölge Gruplarına Anında Dağıtın
+              </h3>
+              <p id="ucDesc" class="text-sm sm:text-base text-slate-600 dark:text-zinc-400 leading-relaxed">
+                Operasyon personelinin aynı yük ilanını 150 farklı nakliye grubuna tek tek kopyalaması dakikalar sürer ve hata payı yüksektir. Vekto ile güzergâh şablonunu seçin, tek tıkla yayınlayın.
+              </p>
+              <ul id="ucBullets" class="space-y-2.5 text-sm text-slate-700 dark:text-zinc-300 pt-2">
+                <li class="flex items-center gap-2.5"><span class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span> Hat bazlı grup klasörleri (Marmara, Ege, İç Anadolu, Doğu)</li>
+                <li class="flex items-center gap-2.5"><span class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span> Araç bulunduğunda yayını anında durdurma ve düzenleme</li>
+                <li class="flex items-center gap-2.5"><span class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span> Ekip içi çoklu operatör yönetimi ve günlük gönderim raporu</li>
+              </ul>
+            </div>
+            <div class="lg:col-span-5 float-badge">
+              <div class="rounded-2xl bg-slate-50 dark:bg-obsidian border border-slate-200 dark:border-white/10 p-5 space-y-3 shadow-sm">
+                <div class="flex items-center justify-between text-xs font-mono text-slate-500 dark:text-zinc-400">
+                  <span>ÖRNEK ŞABLON ÇIKTISI</span>
+                  <span class="text-emerald-600 dark:text-emerald-400">● Hazır Kalıp</span>
+                </div>
+                <div id="ucPreviewMsg" class="p-4 rounded-xl bg-white dark:bg-surface border border-slate-200/80 dark:border-white/[0.07] text-xs sm:text-[13px] leading-relaxed font-medium text-slate-800 dark:text-zinc-200">
+                  GEBZE → İZMİR / MANİSA<br/>13.60 Açık / Kapalı Tır İhtiyacı<br/>Yükleme: Bugün 16:00 · Tonaj: 22 Ton<br/>Operasyon: 05XX XXX XX XX
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KURUMSAL GÜVENLİK & KVKK ŞEFFAFLIĞI -->
+    <section id="guvenlik" class="py-20 lg:py-24 border-b border-slate-200/80 dark:border-white/[0.06]">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="reveal-item flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div class="max-w-2xl">
+            <span class="text-xs font-mono font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Veri Güvenliği & Uyumluluk</span>
+            <h2 class="mt-2 text-2xl sm:text-4xl font-extrabold tracking-tight">Kurumsal Güvenlik ve KVKK İlkelerimiz</h2>
+            <p class="mt-3 text-sm sm:text-base text-slate-600 dark:text-zinc-400">
+              Müşterilerinizin ve operasyon ekibinizin verileri her firma için ayrı mantıksal katmanda izole edilir; şeffaf ve denetlenebilir güvenlik standartlarıyla korunur.
+            </p>
+          </div>
+          <button type="button" onclick="openKvkkModal()" class="self-start lg:self-end px-4 py-2.5 rounded-xl border border-slate-200 dark:border-white/15 bg-white dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] text-xs font-bold transition-colors">
+            KVKK & Güvenlik Özeti Metnini İncele →
+          </button>
+        </div>
+
+        <div class="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div class="reveal-item p-6 rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] hover:-translate-y-1 transition-all duration-300">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-mono font-bold text-xs">01</div>
+            <h3 class="mt-4 text-base font-bold">Firma Bazlı Veri İzolasyonu</h3>
+            <p class="mt-2 text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+              Çok kiracılı (multi-tenant) mimari sayesinde her firmanın grupları, şablonları ve WhatsApp oturumu diğer firmalardan tamamen izole tutulur.
+            </p>
+          </div>
+
+          <div class="reveal-item p-6 rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] hover:-translate-y-1 transition-all duration-300" style="transition-delay: 70ms;">
+            <div class="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-400 flex items-center justify-center font-mono font-bold text-xs">02</div>
+            <h3 class="mt-4 text-base font-bold">2FA & Tek Aktif Oturum</h3>
+            <p class="mt-2 text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+              Yetkisiz erişimleri önlemek için iki aşamalı doğrulama (2FA) ve aynı hesapta eşzamanlı oturum çakışmasını engelleyen kilit sistemi çalışır.
+            </p>
+          </div>
+
+          <div class="reveal-item p-6 rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] hover:-translate-y-1 transition-all duration-300" style="transition-delay: 140ms;">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-mono font-bold text-xs">03</div>
+            <h3 class="mt-4 text-base font-bold">Uçtan Uca TLS & Hash Koruması</h3>
+            <p class="mt-2 text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+              Tüm panel trafiği şifreli HTTPS/TLS üzerinden iletilir; kullanıcı parolaları geri döndürülemez kriptografik hash algoritmalarıyla saklanır.
+            </p>
+          </div>
+
+          <div class="reveal-item p-6 rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] hover:-translate-y-1 transition-all duration-300" style="transition-delay: 210ms;">
+            <div class="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-700 dark:text-sky-400 flex items-center justify-center font-mono font-bold text-xs">04</div>
+            <h3 class="mt-4 text-base font-bold">KVKK & Veri Minimizasyonu</h3>
+            <p class="mt-2 text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+              Yalnızca operasyonun çalışması için zorunlu olan veriler işlenir; müşteri verileri üçüncü taraflara satılmaz veya reklam amacıyla kullanılmaz.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ŞEFFAF FİYATLANDIRMA PLANLARI -->
+    <section id="fiyatlandirma" class="py-20 lg:py-24 border-b border-slate-200/80 dark:border-white/[0.06] bg-white/70 dark:bg-carbon/40">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="reveal-item text-center max-w-2xl mx-auto">
+          <span class="text-xs font-mono font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Net ve Öngörülebilir Paketler</span>
+          <h2 class="mt-2 text-2xl sm:text-4xl font-extrabold tracking-tight">Ekibinizin Büyüklüğüne Göre Seçin</h2>
+          <p class="mt-3 text-sm sm:text-base text-slate-600 dark:text-zinc-400">
+            Gizli kurulum ücreti veya uzun taahhüt zorunluluğu yok. İhtiyacınız arttıkça paketler arasında anında geçiş yapın.
+          </p>
+
+          <div class="mt-6 inline-flex items-center p-1 rounded-2xl bg-slate-200/80 dark:bg-white/[0.06] border border-slate-200 dark:border-white/10">
+            <button id="billMonthly" type="button" onclick="setBilling('monthly')" class="px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-obsidian text-slate-900 dark:text-white shadow-sm transition-all">
+              Aylık Ödeme
+            </button>
+            <button id="billYearly" type="button" onclick="setBilling('yearly')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-zinc-400 transition-all">
+              Yıllık <span class="text-emerald-600 dark:text-emerald-400">(%20 İndirim)</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-12 grid lg:grid-cols-3 gap-6 items-stretch">
+          <div class="reveal-item p-7 rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] flex flex-col justify-between">
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold">Başlangıç</h3>
+                <span class="text-xs font-mono text-slate-500 dark:text-zinc-400">Küçük Ekipler</span>
+              </div>
+              <p class="mt-2 text-xs text-slate-600 dark:text-zinc-400">Tek hat üzerinden düzenli grup duyurusu yapan işletmeler için.</p>
+              <div class="mt-6 flex items-baseline gap-1">
+                <span class="price-val text-3xl sm:text-4xl font-extrabold font-mono" data-monthly="₺1.490" data-yearly="₺1.190">₺1.490</span>
+                <span class="text-xs text-slate-500 dark:text-zinc-400">/ ay</span>
+              </div>
+              <ul class="mt-6 space-y-3 text-sm text-slate-700 dark:text-zinc-300">
+                <li class="flex items-center gap-2.5"><span class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span> 1 WhatsApp Hattı & 1 Kullanıcı</li>
+                <li class="flex items-center gap-2.5"><span class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span> 50 Gruba Kadar Şablon Yönetimi</li>
+                <li class="flex items-center gap-2.5"><span class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span> QR & 8 Haneli Kod ile Bağlantı</li>
+                <li class="flex items-center gap-2.5"><span class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span> Akıllı Gönderim Hızı Koruması</li>
+              </ul>
+            </div>
+            <button type="button" onclick="openDemoModal('Başlangıç Paketi Başvurusu')" class="mt-8 w-full py-3 rounded-2xl border border-slate-200 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/[0.06] text-xs sm:text-sm font-bold transition-colors">
+              Başlangıç ile Başla
+            </button>
+          </div>
+
+          <div class="reveal-item p-7 rounded-3xl bg-slate-900 dark:bg-surface text-white border-2 border-emerald-500/70 shadow-2xl shadow-slate-900/15 flex flex-col justify-between relative" style="transition-delay: 90ms;">
+            <div class="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-emerald-500 text-slate-950 font-mono text-[10px] font-extrabold uppercase tracking-wider">
+              En Çok Tercih Edilen
+            </div>
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold">Operasyon Pro</h3>
+                <span class="text-xs font-mono text-emerald-400">Büyüyen Ekipler</span>
+              </div>
+              <p class="mt-2 text-xs text-zinc-400">Birden fazla operatörle yüzlerce grubu aktif yöneten firmalar için.</p>
+              <div class="mt-6 flex items-baseline gap-1">
+                <span class="price-val text-3xl sm:text-4xl font-extrabold font-mono text-white" data-monthly="₺3.290" data-yearly="₺2.630">₺3.290</span>
+                <span class="text-xs text-zinc-400">/ ay</span>
+              </div>
+              <ul class="mt-6 space-y-3 text-sm text-zinc-200">
+                <li class="flex items-center gap-2.5"><span class="text-emerald-400 font-bold">✓</span> 3 WhatsApp Hattı & 3 Operatör</li>
+                <li class="flex items-center gap-2.5"><span class="text-emerald-400 font-bold">✓</span> 300 Gruba Kadar Sınırsız Şablon</li>
+                <li class="flex items-center gap-2.5"><span class="text-emerald-400 font-bold">✓</span> Canlı Duraklat & Metin Düzenleme</li>
+                <li class="flex items-center gap-2.5"><span class="text-emerald-400 font-bold">✓</span> 2FA Güvenlik & Tek Aktif Oturum</li>
+                <li class="flex items-center gap-2.5"><span class="text-emerald-400 font-bold">✓</span> Firma Yöneticisi Canlı İzleme Paneli</li>
+              </ul>
+            </div>
+            <button type="button" onclick="switchView('meeting', 'top')" class="mt-8 w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold transition-colors shadow-lg shadow-emerald-500/25">
+              Görüşme Planla & Deneyin
+            </button>
+          </div>
+
+          <div class="reveal-item p-7 rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] flex flex-col justify-between" style="transition-delay: 180ms;">
+            <div>
+              <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold">Kurumsal Ağ</h3>
+                <span class="text-xs font-mono text-slate-500 dark:text-zinc-400">Çok Şubeli Yapılar</span>
+              </div>
+              <p class="mt-2 text-xs text-slate-600 dark:text-zinc-400">Yüksek hacimli bayi, filo veya çağrı merkezi operasyonları için.</p>
+              <div class="mt-6 flex items-baseline gap-1">
+                <span class="text-3xl sm:text-4xl font-extrabold font-mono">Özel Teklif</span>
+              </div>
+              <ul class="mt-6 space-y-3 text-sm text-slate-700 dark:text-zinc-300">
+                <li class="flex items-center gap-2.5"><span class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span> 10+ Hat & Departman Bazlı Yetki</li>
+                <li class="flex items-center gap-2.5"><span class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span> Sınırsız Grup & Otomatik Raporlama</li>
+                <li class="flex items-center gap-2.5"><span class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span> İzole Özel Sunucu Seçeneği</li>
+                <li class="flex items-center gap-2.5"><span class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span> 7/24 Öncelikli Teknik Destek</li>
+              </ul>
+            </div>
+            <button type="button" onclick="switchView('contact', 'top')" class="mt-8 w-full py-3 rounded-2xl border border-slate-200 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/[0.06] text-xs sm:text-sm font-bold transition-colors">
+              İletişime Geçin
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SIKÇA SORULAN SORULAR (SSS) -->
+    <section id="sss" class="py-20 lg:py-24">
+      <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="reveal-item text-center">
+          <span class="text-xs font-mono font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Merak Edilenler</span>
+          <h2 class="mt-2 text-2xl sm:text-4xl font-extrabold tracking-tight">Sıkça Sorulan Sorular</h2>
+        </div>
+
+        <div class="reveal-item mt-10 space-y-3" id="faqList">
+          <div class="rounded-2xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] overflow-hidden">
+            <button type="button" class="faq-btn w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base">
+              <span>1. WhatsApp hattımızın kısıtlanma riskine karşı nasıl önlem alınıyor?</span>
+              <span class="faq-icon font-mono text-emerald-600 dark:text-emerald-400 text-lg">+</span>
+            </button>
+            <div class="faq-ans hidden px-6 pb-5 text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+              Sistem tüm gruplara aynı milisaniyede toplu istek atmaz. Her mesaj arasında doğal insan davranışını taklit eden değişken bekleme aralıkları uygular, aynı anda tek aktif gönderim kilidi kullanır ve istediğiniz an yayını duraklatmanıza izin verir.
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] overflow-hidden">
+            <button type="button" class="faq-btn w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base">
+              <span>2. Telefonumuz sürekli açık veya bilgisayara kabloyla bağlı kalmalı mı?</span>
+              <span class="faq-icon font-mono text-emerald-600 dark:text-emerald-400 text-lg">+</span>
+            </button>
+            <div class="faq-ans hidden px-6 pb-5 text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+              Hayır. WhatsApp'ın resmi çoklu cihaz altyapısı kullanıldığı için QR kod veya 8 haneli eşleştirme koduyla bir kez bağlandıktan sonra tarayıcıdan yönetebilirsiniz. İstediğiniz an panelden veya telefonunuzdan tek dokunuşla bağlantıyı kesebilirsiniz.
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] overflow-hidden">
+            <button type="button" class="faq-btn w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base">
+              <span>3. Aynı firmada birden fazla personel kendi hattıyla çalışabilir mi?</span>
+              <span class="faq-icon font-mono text-emerald-600 dark:text-emerald-400 text-lg">+</span>
+            </button>
+            <div class="faq-ans hidden px-6 pb-5 text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+              Evet. Firma yöneticisi kendi ekibindeki her personele ayrı kullanıcı hesabı tanımlayabilir. Her personel yalnızca kendi WhatsApp hattını, kendi kayıtlı grup şablonlarını ve gönderim geçmişini görür.
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] overflow-hidden">
+            <button type="button" class="faq-btn w-full px-6 py-4 text-left flex items-center justify-between gap-4 font-bold text-sm sm:text-base">
+              <span>4. Başka firmalar bizim grup listemizi veya mesajlarımızı görebilir mi?</span>
+              <span class="faq-icon font-mono text-emerald-600 dark:text-emerald-400 text-lg">+</span>
+            </button>
+            <div class="faq-ans hidden px-6 pb-5 text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+              Kesinlikle hayır. Çok kiracılı (multi-tenant) izolasyon mimarisi sayesinde her firmanın verisi kendi firma kimliğiyle sınırlandırılır ve sunucu tarafında yetki kontrolünden geçmeden hiçbir veriye erişilemez.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- GÖRÜNÜM 2: HAKKIMIZDA (VİZYON, İZOLE MİMARİ & OPERASYON KÜLTÜRÜ)     -->
+  <!-- ===================================================================== -->
+  <section id="view-about" class="app-view hidden py-16 lg:py-24">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+      <div class="max-w-3xl space-y-4">
+        <span class="text-xs font-mono font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Hakkımızda</span>
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight">Saha Operasyonlarının Gerçek İhtiyacından Doğdu</h1>
+        <p class="text-base sm:text-lg text-slate-600 dark:text-zinc-400 leading-relaxed">
+          Vekto, ofis ekiplerinin gün içinde onlarca WhatsApp grubuna aynı bilgileri tek tek yetiştirmeye çalışırken yaşadığı zaman kaybını, kopyala-yapıştır hatalarını ve dağınık iletişimi ortadan kaldırmak için geliştirildi. Bugün yalnızca nakliye değil; bayi ağları, toptan satış, saha servis ve emlak ekiplerinin de günlük hızını artıran çok sektörlü bir operasyon platformuna dönüşüyor.
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-3 gap-6">
+        <div class="p-7 rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] float-badge">
+          <div class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">MİSYONUMUZ</div>
+          <h2 class="mt-2 text-xl font-extrabold">Grup İletişimini Düzenli ve Ölçülebilir Kılmak</h2>
+          <p class="mt-3 text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+            Dağınık sohbet akışları içinde kaybolan kritik duyuruları şablonlu, kontrollü ve durdurulabilir bir yayın akışına kavuşturmak.
+          </p>
+        </div>
+
+        <div class="p-7 rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] float-badge" style="animation-delay: 1.2s;">
+          <div class="text-xs font-mono font-bold text-sky-600 dark:text-sky-400">MİMARİ YAKLAŞIM</div>
+          <h2 class="mt-2 text-xl font-extrabold">Firma Bazlı İzole & Güvenli Altyapı</h2>
+          <p class="mt-3 text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+            Her işletmenin kendi alanına, kendi kullanıcılarına ve kendi gönderim kilitlerine sahip olduğu çok kiracılı sistem yapısıyla çalışıyoruz.
+          </p>
+        </div>
+
+        <div class="p-7 rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] float-badge" style="animation-delay: 2.4s;">
+          <div class="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400">OPERASYONEL KONTROL</div>
+          <h2 class="mt-2 text-xl font-extrabold">Yöneticide Net Görünürlük, Sahada Hız</h2>
+          <p class="mt-3 text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+            Ekip üyelerinin kendi akışlarını hızla tamamlarken yöneticinin sistem sağlığını, limitleri ve erişimleri tek merkezden yönetebilmesini sağlıyoruz.
+          </p>
+        </div>
+      </div>
+
+      <div class="rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] p-8 sm:p-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+        <div class="space-y-1.5 max-w-xl">
+          <h3 class="text-xl font-extrabold">Ekibinizin Operasyonunu Birlikte İnceleyelim</h3>
+          <p class="text-sm text-slate-600 dark:text-zinc-400">
+            Kaç hat ve kaç grup şablonuyla çalıştığınızı paylaşın; 30 dakikalık görüşmede size en uygun kurguyu birlikte netleştirelim.
+          </p>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <button type="button" onclick="switchView('meeting', 'top')" class="px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition-colors">
+            Toplantı Planla
+          </button>
+          <button type="button" onclick="switchView('contact', 'top')" class="px-5 py-3 rounded-2xl border border-slate-200 dark:border-white/15 hover:bg-slate-100 dark:hover:bg-white/[0.06] text-xs sm:text-sm font-bold transition-colors">
+            İletişime Geç
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- GÖRÜNÜM 3: TOPLANTI PLANLA (30 DK GÖRÜŞME & TAKVİM SEÇİCİ)           -->
+  <!-- ===================================================================== -->
+  <section id="view-meeting" class="app-view hidden py-16 lg:py-24">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="text-center max-w-2xl mx-auto mb-12">
+        <span class="text-xs font-mono font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">Canlı Tanıtım & Kurulum</span>
+        <h1 class="mt-2 text-3xl sm:text-5xl font-extrabold tracking-tight">Vekto ekibiyle görüşme planlayın</h1>
+        <p class="mt-3 text-sm sm:text-base text-slate-600 dark:text-zinc-400">
+          Size uygun gün ve saati seçin; 30 dakikalık online görüşmede grup yapınızı ve operasyon ihtiyaçlarınızı birlikte konuşalım.
+        </p>
+      </div>
+
+      <!-- Referans Görselden İlham Alan Temiz Randevu Kartı -->
+      <div class="rounded-3xl bg-white dark:bg-carbon border border-slate-200/90 dark:border-white/10 shadow-2xl shadow-slate-900/10 overflow-hidden grid lg:grid-cols-12">
+        
+        <!-- Sol Bilgi Sütunu -->
+        <div class="lg:col-span-4 p-6 sm:p-8 border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-white/[0.015] flex flex-col justify-between gap-6">
+          <div class="space-y-5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-obsidian flex items-center justify-center font-extrabold text-xs">V</div>
+              <span class="font-display font-bold text-base">Vekto Ekibi</span>
+            </div>
+
+            <div>
+              <span class="text-xs font-semibold text-slate-500 dark:text-zinc-400">Görüşme Türü</span>
+              <h2 class="mt-1 text-xl font-extrabold">Tanışma & Demo Görüşmesi</h2>
+            </div>
+
+            <div class="space-y-3 text-sm text-slate-700 dark:text-zinc-300">
+              <div class="flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center text-xs font-mono font-bold">30</span>
+                <span>30 dk online görüşme</span>
+              </div>
+              <div class="flex items-start gap-2.5">
+                <span class="w-6 h-6 rounded-lg bg-sky-500/10 text-sky-700 dark:text-sky-400 flex items-center justify-center text-xs font-mono font-bold">▶</span>
+                <span class="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
+                  Online görüşme bağlantısı ve demo bilgileri seçim onayından sonra iletilir.
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200/80 dark:border-white/[0.07] text-xs text-slate-500 dark:text-zinc-400">
+            <span class="font-semibold text-slate-700 dark:text-zinc-300 block mb-0.5">Saat dilimi</span>
+            Türkiye saati (GMT+3)
+          </div>
+        </div>
+
+        <!-- Orta Sütun: Tarih ve Saat Seçimi -->
+        <div class="lg:col-span-5 p-6 sm:p-8 border-b lg:border-b-0 lg:border-r border-slate-200/80 dark:border-white/[0.08]">
+          <div class="flex items-center justify-between mb-5">
+            <h3 class="text-base font-extrabold">Tarih ve saat seçin</h3>
+            <span class="text-xs font-bold font-mono text-slate-700 dark:text-zinc-300">Aralık 2026</span>
+          </div>
+
+          <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400 mb-2">
+            <span>Pzt</span><span>Sal</span><span>Çar</span><span>Per</span><span>Cum</span><span>Cmt</span><span>Paz</span>
+          </div>
+
+          <div id="calendarGrid" class="grid grid-cols-7 gap-1.5 text-center text-xs font-mono">
+            <!-- JS ile Aralık 2026 takvimi doldurulur -->
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-200/70 dark:border-white/[0.06] flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> Seçili Gün
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 inline-block"></span> Müsait Gün
+            </span>
+          </div>
+        </div>
+
+        <!-- Sağ Sütun: Saat Slotları & Onay Formu -->
+        <div class="lg:col-span-3 p-6 sm:p-8 flex flex-col justify-between gap-5">
+          <div>
+            <div id="selectedDateLabel" class="text-xs font-bold text-slate-800 dark:text-zinc-200 mb-3">
+              17 Aralık Perşembe
+            </div>
+
+            <div id="timeSlotsList" class="grid grid-cols-2 lg:grid-cols-1 gap-2 max-h-60 overflow-y-auto pr-1">
+              <!-- JS ile saat dilimleri doldurulur -->
+            </div>
+          </div>
+
+          <div id="meetingConfirmBox" class="pt-4 border-t border-slate-200/80 dark:border-white/[0.08] space-y-2.5">
+            <input id="meetNameInput" type="text" placeholder="Ad Soyad / Firma" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-obsidian border border-slate-200 dark:border-white/10 text-xs focus:outline-none focus:border-emerald-500" />
+            <input id="meetContactInput" type="text" placeholder="Telefon veya E-posta" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-obsidian border border-slate-200 dark:border-white/10 text-xs font-mono focus:outline-none focus:border-emerald-500" />
+            <button type="button" onclick="confirmMeeting()" class="w-full py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition-all">
+              Görüşmeyi Onayla
+            </button>
+          </div>
+
+          <div id="meetingDoneBox" class="hidden p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs space-y-1.5">
+            <div class="font-extrabold text-emerald-700 dark:text-emerald-300">✓ Görüşme Talebi Planlandı</div>
+            <p id="meetingSummaryText" class="text-slate-700 dark:text-zinc-300 leading-relaxed"></p>
+            <button type="button" onclick="resetMeetingForm()" class="pt-1 font-bold text-emerald-700 dark:text-emerald-400 underline">
+              Farklı saat seç
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- GÖRÜNÜM 4: İLETİŞİM (BİLGİLER & DOĞRUDAN MESAJ FORMU)                -->
+  <!-- ===================================================================== -->
+  <section id="view-contact" class="app-view hidden py-16 lg:py-24">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="max-w-2xl mb-12">
+        <span class="text-xs font-mono font-bold uppercase tracking-widest text-emerald-600 dark:text-emerald-400">İletişim</span>
+        <h1 class="mt-2 text-3xl sm:text-5xl font-extrabold tracking-tight">Bizimle Doğrudan İletişime Geçin</h1>
+        <p class="mt-3 text-sm sm:text-base text-slate-600 dark:text-zinc-400">
+          Kurumsal paketler, çoklu kullanıcı yapısı, KVKK/güvenlik detayları veya canlı demo talepleriniz için mesaj bırakabilirsiniz.
+        </p>
+      </div>
+
+      <div class="grid lg:grid-cols-12 gap-8">
+        <div class="lg:col-span-5 space-y-4">
+          <div class="p-6 rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] space-y-4">
+            <div>
+              <span class="text-[11px] font-mono uppercase text-slate-400">Merkez / Operasyon</span>
+              <p class="mt-1 text-sm font-semibold text-slate-800 dark:text-zinc-200 leading-relaxed">
+                Esenyurt / İstanbul, Türkiye<br/>Kurumsal Operasyon & Destek Merkezi
+              </p>
+            </div>
+            <div class="pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+              <span class="text-[11px] font-mono uppercase text-slate-400">Telefon & Destek</span>
+              <p class="mt-1 text-sm font-mono font-bold text-slate-900 dark:text-white">+90 (212) 000 00 00</p>
+            </div>
+            <div class="pt-3 border-t border-slate-100 dark:border-white/[0.06]">
+              <span class="text-[11px] font-mono uppercase text-slate-400">E-posta</span>
+              <p class="mt-1 text-sm font-mono font-bold text-emerald-700 dark:text-emerald-400">iletisim@vekto.app</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-7">
+          <form id="contactForm" onsubmit="submitContactForm(event)" class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-carbon border border-slate-200/80 dark:border-white/[0.08] shadow-sm space-y-4">
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold mb-1.5">Adınız Soyadınız</label>
+                <input required type="text" placeholder="Ad Soyad" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1.5">Firma / Sektör</label>
+                <input required type="text" placeholder="Örn: Toptan Gıda / Lojistik" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-semibold mb-1.5">Telefon</label>
+                <input required type="tel" placeholder="05XX XXX XX XX" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian border border-slate-200 dark:border-white/10 text-sm font-mono focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold mb-1.5">Konu</label>
+                <select class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:border-emerald-500">
+                  <option>Demo & Kurulum Talebi</option>
+                  <option>Paket & Fiyatlandırma</option>
+                  <option>Güvenlik & KVKK Bilgisi</option>
+                  <option>Teknik Destek</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold mb-1.5">Mesajınız</label>
+              <textarea required rows="4" placeholder="Kaç kullanıcı ve yaklaşık kaç grup ile çalışmayı planladığınızı kısaca yazabilirsiniz..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:border-emerald-500 resize-none"></textarea>
+            </div>
+            <button type="submit" class="px-6 py-3 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-obsidian text-xs sm:text-sm font-bold hover:opacity-90 transition-all">
+              Mesajı Gönder
+            </button>
+            <div id="contactSuccess" class="hidden p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+              ✓ Mesajınız başarıyla iletildi. En kısa sürede size dönüş yapılacaktır.
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- REFERANS GÖRSELDEKİ DÜZENE İLHAM VEREN ÇOK SÜTUNLU FOOTER            -->
+  <!-- ===================================================================== -->
+  <footer class="border-t border-slate-200/90 dark:border-white/[0.08] bg-white dark:bg-obsidian pt-14 pb-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 pb-12 border-b border-slate-200/80 dark:border-white/[0.07]">
+        
+        <!-- 1. Marka ve İletişim Bilgileri -->
+        <div class="lg:col-span-4 space-y-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-obsidian flex items-center justify-center font-extrabold text-xs">V</div>
+            <span class="font-display font-extrabold text-lg tracking-tight">VEKTO</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-zinc-400 leading-relaxed max-w-xs">
+            Esenyurt / İstanbul, Türkiye<br/>Çok Sektörlü WhatsApp Grup Operasyon & İş Akışı Platformu
+          </p>
+          <div class="space-y-1 text-xs sm:text-sm text-slate-600 dark:text-zinc-300 font-mono">
+            <div>+90 (212) 000 00 00</div>
+            <div>iletisim@vekto.app</div>
+          </div>
+        </div>
+
+        <!-- 2. MENÜ -->
+        <div class="lg:col-span-3 space-y-3">
+          <h4 class="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-400">MENÜ</h4>
+          <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600 dark:text-zinc-400">
+            <li><button type="button" onclick="switchView('home', 'nasil-calisir')" class="hover:text-slate-950 dark:hover:text-white transition-colors">Ürün</button></li>
+            <li><button type="button" onclick="switchView('meeting', 'top')" class="hover:text-slate-950 dark:hover:text-white transition-colors">Toplantı Planla</button></li>
+            <li><button type="button" onclick="switchView('about', 'top')" class="hover:text-slate-950 dark:hover:text-white transition-colors">Hakkımızda</button></li>
+            <li><button type="button" onclick="switchView('contact', 'top')" class="hover:text-slate-950 dark:hover:text-white transition-colors">İletişim</button></li>
+            <li><button type="button" onclick="openDemoModal('Operasyon Paneli Girişi')" class="hover:text-slate-950 dark:hover:text-white transition-colors">Panel Girişi</button></li>
+          </ul>
+        </div>
+
+        <!-- 3. YASAL -->
+        <div class="lg:col-span-3 space-y-3">
+          <h4 class="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-400">YASAL</h4>
+          <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600 dark:text-zinc-400">
+            <li><button type="button" onclick="openKvkkModal('Gizlilik Politikası')" class="hover:text-slate-950 dark:hover:text-white transition-colors">Gizlilik Politikası</button></li>
+            <li><button type="button" onclick="openKvkkModal('KVKK Aydınlatma Metni')" class="hover:text-slate-950 dark:hover:text-white transition-colors">KVKK Aydınlatma Metni</button></li>
+            <li><button type="button" onclick="openKvkkModal('Kullanıcı Sözleşmesi')" class="hover:text-slate-950 dark:hover:text-white transition-colors">Kullanıcı Sözleşmesi</button></li>
+            <li><button type="button" onclick="openKvkkModal('Güvenlik & Veri Koruma')" class="hover:text-slate-950 dark:hover:text-white transition-colors">Güvenlik & Veri Koruma</button></li>
+          </ul>
+        </div>
+
+        <!-- 4. SOSYAL MEDYA -->
+        <div class="lg:col-span-2 space-y-3">
+          <h4 class="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-400">SOSYAL MEDYA</h4>
+          <ul class="space-y-2.5 text-xs sm:text-sm text-slate-600 dark:text-zinc-400">
+            <li>
+              <a href="#top" onclick="event.preventDefault(); openDemoModal('Instagram Duyuru Kanalı');" class="inline-flex items-center gap-2 hover:text-slate-950 dark:hover:text-white transition-colors">
+                <span class="w-6 h-6 rounded-full border border-slate-200 dark:border-white/15 flex items-center justify-center text-[10px] font-mono">IG</span>
+                <span>Instagram</span>
+              </a>
+            </li>
+            <li>
+              <a href="#top" onclick="event.preventDefault(); openDemoModal('LinkedIn Kurumsal Sayfa');" class="inline-flex items-center gap-2 hover:text-slate-950 dark:hover:text-white transition-colors">
+                <span class="w-6 h-6 rounded-full border border-slate-200 dark:border-white/15 flex items-center justify-center text-[10px] font-mono">IN</span>
+                <span>LinkedIn</span>
+              </a>
+            </li>
+            <li>
+              <a href="#top" onclick="event.preventDefault(); switchView('meeting', 'top');" class="inline-flex items-center gap-2 hover:text-slate-950 dark:hover:text-white transition-colors">
+                <span class="w-6 h-6 rounded-full border border-slate-200 dark:border-white/15 flex items-center justify-center text-[10px] font-mono">▶</span>
+                <span>Canlı Demo</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+      </div>
+
+      <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500 dark:text-zinc-500">
+        <div>Vekto © 2026 — Tüm hakları saklıdır.</div>
+        <div class="flex items-center gap-4 font-mono">
+          <span class="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 live-dot"></span>
+            Sistemler Aktif
+          </span>
+          <span>VEKTO OPERASYON TEKNOLOJİLERİ</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- DEMO / ERKEN ERİŞİM MODAL PENCERESİ -->
+  <div id="demoModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-carbon border border-slate-200 dark:border-white/15 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between">
+        <div>
+          <h3 id="demoModalTitle" class="text-base font-extrabold">Ücretsiz Demo & Kurulum İste</h3>
+          <p class="text-xs text-slate-500 dark:text-zinc-400">Ekibimiz aynı gün içinde dönüş yapar</p>
+        </div>
+        <button type="button" onclick="closeDemoModal()" class="w-8 h-8 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold hover:bg-slate-100 dark:hover:bg-white/[0.08]">✕</button>
+      </div>
+
+      <form id="demoForm" onsubmit="submitDemoForm(event)" class="p-6 space-y-4">
+        <div>
+          <label class="block text-xs font-semibold mb-1">Ad Soyad</label>
+          <input required type="text" placeholder="Örn: Ahmet Yılmaz" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Firma Adı</label>
+            <input required type="text" placeholder="Firma Ünvanı" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Sektör</label>
+            <select class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:border-emerald-500">
+              <option>Lojistik & Nakliye</option>
+              <option>Toptan Satış & Bayi</option>
+              <option>Saha Teknik Servis</option>
+              <option>İnşaat & Tedarik</option>
+              <option>Emlak & Portföy</option>
+              <option>Diğer</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Telefon</label>
+            <input required type="tel" placeholder="05XX XXX XX XX" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian border border-slate-200 dark:border-white/10 text-sm font-mono focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Grup Sayısı</label>
+            <select class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-obsidian border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:border-emerald-500">
+              <option>1 – 50 Grup</option>
+              <option>50 – 200 Grup</option>
+              <option>200 – 400+ Grup</option>
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-600/20 transition-all">
+          Talebi Gönder
+        </button>
+      </form>
+
+      <div id="demoSuccess" class="hidden p-8 text-center space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto text-xl font-bold">✓</div>
+        <h4 class="text-base font-extrabold">Talebiniz Alındı</h4>
+        <p class="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
+          Firma talebiniz kaydedildi. Ekibimiz belirttiğiniz iletişim kanalı üzerinden en kısa sürede dönüş yapacaktır.
+        </p>
+        <button type="button" onclick="closeDemoModal()" class="mt-2 px-5 py-2.5 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-obsidian text-xs font-bold">
+          Tamam
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KVKK & YASAL BİLGİLENDİRME MODAL -->
+  <div id="kvkkModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/70 backdrop-blur-md">
+    <div class="w-full max-w-lg rounded-3xl bg-white dark:bg-carbon border border-slate-200 dark:border-white/15 shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200/80 dark:border-white/[0.08] flex items-center justify-between">
+        <h3 id="kvkkModalTitle" class="text-base font-extrabold">KVKK & Teknik Güvenlik Özeti</h3>
+        <button type="button" onclick="closeKvkkModal()" class="w-8 h-8 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold">✕</button>
+      </div>
+      <div class="p-6 space-y-3 text-xs sm:text-sm text-slate-600 dark:text-zinc-300 leading-relaxed max-h-[70vh] overflow-y-auto">
+        <p><strong>1. Veri Sorumlusu ve Amaç:</strong> İşlenen kurumsal hesap bilgileri, grup şablonları ve gönderim kayıtları yalnızca hizmetin sunulması, operasyon takibi ve sistem güvenliğinin sağlanması amacıyla işlenir.</p>
+        <p><strong>2. Kiracı (Firma) İzolasyonu:</strong> Her müşteri firması kendi veri alanında izole edilir. Yetkilendirme kontrolleri sunucu katmanında doğrulanır ve firmalar arası veri erişimi engellenir.</p>
+        <p><strong>3. Teknik Tedbirler:</strong> Aktarım katmanında TLS şifreleme, parola özetleme, iki aşamalı doğrulama (2FA), tek aktif oturum kontrolü ve düzenli yedekleme politikaları uygulanır.</p>
+        <p><strong>4. Başvuru Hakları:</strong> 6698 sayılı KVKK'nın 11. maddesi kapsamındaki veri erişim, düzeltme ve silme talepleriniz sistem yöneticisi üzerinden doğrudan karşılanır.</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. TEMA YÖNETİMİ (AYDINLIK VARSAYILAN)
+    const themeToggle = document.getElementById('themeToggle');
+    let isDarkMode = false;
+    let updateThreeTheme = null;
+
+    function applyTheme(dark) {
+      isDarkMode = !!dark;
+      document.documentElement.classList.toggle('dark', isDarkMode);
+      if (typeof updateThreeTheme === 'function') updateThreeTheme(isDarkMode);
+    }
+
+    themeToggle.addEventListener('click', () => applyTheme(!isDarkMode));
+
+    // 2. ÇOKLU GÖRÜNÜM GEÇİŞİ & TEK SAYFA KAYDIRMA
+    function switchView(viewName, sectionId) {
+      const views = {
+        home: document.getElementById('view-home'),
+        about: document.getElementById('view-about'),
+        meeting: document.getElementById('view-meeting'),
+        contact: document.getElementById('view-contact')
+      };
+
+      Object.keys(views).forEach((key) => {
+        if (views[key]) views[key].classList.toggle('hidden', key !== viewName);
+      });
+
+      document.querySelectorAll('.nav-view-btn').forEach((btn) => {
+        btn.classList.toggle('is-active', btn.dataset.viewNav === viewName);
+      });
+
+      if (viewName === 'home' && sectionId && sectionId !== 'top') {
+        setTimeout(() => scrollToSection(sectionId), 50);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      setTimeout(refreshReveals, 90);
+    }
+
+    function scrollToSection(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY - 76;
+      window.scrollTo({ top, behavior: 'smooth' });
+    }
+
+    // 3. SCROLL REVEAL (INTERSECTION OBSERVER)
+    function refreshReveals() {
+      const items = document.querySelectorAll('.app-view:not(.hidden) .reveal-item');
+      const vh = window.innerHeight || 900;
+      items.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < vh * 0.92) el.classList.add('is-visible');
+      });
+    }
+
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+        }
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.reveal-item').forEach((el) => revealObserver.observe(el));
+    window.addEventListener('scroll', refreshReveals, { passive: true });
+    window.addEventListener('resize', refreshReveals);
+    setTimeout(refreshReveals, 120);
+
+    // 4. THREE.JS 3B SÜZÜLEN DÜĞÜM & BAĞLANTI SAHNESİ
+    (function initThreeScene() {
+      const canvas = document.getElementById('threeHeroCanvas');
+      if (!canvas || typeof THREE === 'undefined') return;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(42, 1.8, 0.1, 100);
+      camera.position.set(0, 0, 14);
+
+      const group = new THREE.Group();
+      scene.add(group);
+
+      const nodeCount = 26;
+      const nodes = [];
+      const nodeGeo = new THREE.SphereGeometry(0.14, 16, 16);
+      const nodeMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.55 });
+
+      for (let i = 0; i < nodeCount; i++) {
+        const mesh = new THREE.Mesh(nodeGeo, nodeMat.clone());
+        const bx = (Math.random() - 0.5) * 14;
+        const by = (Math.random() - 0.5) * 7.5;
+        const bz = (Math.random() - 0.5) * 6;
+        mesh.position.set(bx, by, bz);
+        group.add(mesh);
+        nodes.push({
+          mesh,
+          bx, by, bz,
+          speed: 0.6 + Math.random() * 0.8,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // Bağlantı çizgileri
+      const linePairs = [];
+      const lineMat = new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.14 });
+      for (let i = 0; i < nodeCount; i++) {
+        for (let j = i + 1; j < nodeCount; j++) {
+          const dist = Math.hypot(nodes[i].bx - nodes[j].bx, nodes[i].by - nodes[j].by);
+          if (dist < 4.4 && linePairs.length < 28) {
+            const geo = new THREE.BufferGeometry().setFromPoints([
+              nodes[i].mesh.position.clone(),
+              nodes[j].mesh.position.clone()
+            ]);
+            const line = new THREE.Line(geo, lineMat);
+            group.add(line);
+            linePairs.push({ i, j, line });
+          }
+        }
+      }
+
+      updateThreeTheme = function(dark) {
+        const hex = dark ? 0x34d399 : 0x059669;
+        nodeMat.color.setHex(hex);
+        lineMat.color.setHex(hex);
+        lineMat.opacity = dark ? 0.16 : 0.13;
+        nodes.forEach((n) => {
+          n.mesh.material.color.setHex(hex);
+          n.mesh.material.opacity = dark ? 0.65 : 0.45;
+        });
+      };
+
+      let pointerX = 0, pointerY = 0, scrollFactor = 0;
+      window.addEventListener('mousemove', (e) => {
+        pointerX = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerY = (e.clientY / window.innerHeight) * 2 - 1;
+      }, { passive: true });
+
+      window.addEventListener('scroll', () => {
+        scrollFactor = Math.min(1, window.scrollY / 600);
+      }, { passive: true });
+
+      function resizeThree() {
+        const parent = canvas.parentElement;
+        if (!parent) return;
+        const w = Math.max(200, parent.clientWidth);
+        const h = Math.max(200, parent.clientHeight);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h, false);
+      }
+
+      window.addEventListener('resize', resizeThree);
+      resizeThree();
+
+      let animId = null;
+      const clock = new THREE.Clock();
+
+      function renderLoop() {
+        animId = requestAnimationFrame(renderLoop);
+        if (document.hidden) return;
+        const t = clock.getElapsedTime();
+
+        nodes.forEach((n) => {
+          n.mesh.position.y = n.by + Math.sin(t * n.speed + n.phase) * 0.28;
+          n.mesh.position.x = n.bx + Math.cos(t * n.speed * 0.7 + n.phase) * 0.16;
+        });
+
+        linePairs.forEach((p) => {
+          const posAttr = p.line.geometry.attributes.position;
+          posAttr.setXYZ(0, nodes[p.i].mesh.position.x, nodes[p.i].mesh.position.y, nodes[p.i].mesh.position.z);
+          posAttr.setXYZ(1, nodes[p.j].mesh.position.x, nodes[p.j].mesh.position.y, nodes[p.j].mesh.position.z);
+          posAttr.needsUpdate = true;
+        });
+
+        group.rotation.y += ((pointerX * 0.22) - group.rotation.y) * 0.04;
+        group.rotation.x += ((-pointerY * 0.14) - group.rotation.x) * 0.04;
+        group.position.y = -scrollFactor * 1.6;
+
+        renderer.render(scene, camera);
+      }
+
+      window.onload = function() {
+        resizeThree();
+        renderLoop();
+      };
+      setTimeout(() => { if (!animId) { resizeThree(); renderLoop(); } }, 200);
+    })();
+
+    // 5. HERO CANLI KOKPİT SEKTÖR SENARYOLARI & SİMÜLASYONU
+    const DEMO_SCENARIOS = {
+      lojistik: {
+        title: 'Marmara & İç Anadolu Nakliye Grupları',
+        count: 84,
+        msg: 'İstanbul (Tuzla) yükleme → Ankara / Kayseri teslim. 13.60 tenteli araç ihtiyacı vardır. Peşin ödeme. İletişim: 05XX XXX XX XX'
+      },
+      toptan: {
+        title: 'Türkiye Geneli Yetkili Bayi & Toptan Grupları',
+        count: 142,
+        msg: 'HAFTALIK STOK & FİYAT GÜNCELLEMESİ: Yeni sevkiyat ürünlerimiz depoya girmiştir. Gün içi siparişler aynı gün kargoya verilir.'
+      },
+      servis: {
+        title: 'Bölge Saha Teknik Servis & Montaj Ekipleri',
+        count: 36,
+        msg: 'ACİL SERVİS YÖNLENDİRME: Kadıköy / Ataşehir bölgesi soğutma sistemi arıza kaydı açılmıştır. Müsait ekip dönüş yapsın.'
+      },
+      emlak: {
+        title: 'Ticari Gayrimenkul & İnşaat Tedarik Ağı',
+        count: 118,
+        msg: 'YENİ PORTFÖY / TEDARİK: Dilovası OSB 2.400 m² yüksek tavanlı kiralık depo portföyümüz paylaşıma açılmıştır.'
+      }
+    };
+
+    let simTotal = 84;
+    let simSent = 0;
+    let simTimer = null;
+
+    document.querySelectorAll('.sector-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        resetSimulation();
+        document.querySelectorAll('.sector-pill').forEach((b) => {
+          b.className = 'sector-pill px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 dark:border-white/10 text-slate-600 dark:text-zinc-400 hover:border-slate-300 dark:hover:border-white/20 transition-all';
+        });
+        btn.className = 'sector-pill px-3 py-2 rounded-xl text-xs font-semibold border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 transition-all';
+        const data = DEMO_SCENARIOS[btn.dataset.sector];
+        if (data) {
+          simTotal = data.count;
+          document.getElementById('demoGroupTitle').textContent = data.title;
+          document.getElementById('demoGroupCount').textContent = `${data.count} Grup Seçili`;
+          document.getElementById('demoMessageInput').value = data.msg;
+          document.getElementById('simCounterText').textContent = `0 / ${simTotal}`;
+        }
+      });
+    });
+
+    function toggleSimulation() {
+      const btn = document.getElementById('btnRunSim');
+      if (simTimer) {
+        clearInterval(simTimer);
+        simTimer = null;
+        btn.textContent = '▶ Kaldığı Yerden Devam Et';
+        document.getElementById('simStatusText').textContent = 'Duraklatıldı — Metni düzenleyip devam edebilirsiniz';
+        return;
+      }
+      if (simSent >= simTotal) simSent = 0;
+      btn.textContent = '⏸ Yayını Duraklat';
+      document.getElementById('simStatusText').textContent = 'Akıllı hız korumasıyla gruplara yayınlanıyor...';
+
+      simTimer = setInterval(() => {
+        simSent = Math.min(simTotal, simSent + Math.max(2, Math.ceil(simTotal / 18)));
+        const pct = Math.round((simSent / simTotal) * 100);
+        document.getElementById('simProgressBar').style.width = pct + '%';
+        document.getElementById('simCounterText').textContent = `${simSent} / ${simTotal}`;
+
+        if (simSent >= simTotal) {
+          clearInterval(simTimer);
+          simTimer = null;
+          btn.textContent = '✓ Tamamlandı — Tekrar Dene';
+          document.getElementById('simStatusText').textContent = `Başarılı: ${simTotal} grubun tamamına güvenle iletildi`;
+        }
+      }, 240);
+    }
+
+    function resetSimulation() {
+      if (simTimer) { clearInterval(simTimer); simTimer = null; }
+      simSent = 0;
+      document.getElementById('simProgressBar').style.width = '0%';
+      document.getElementById('simCounterText').textContent = `0 / ${simTotal}`;
+      document.getElementById('simStatusText').textContent = 'Hazır — Tek tıkla akıllı gönderimi test edin';
+      document.getElementById('btnRunSim').textContent = '▶ Gönderim Simülasyonunu Başlat';
+    }
+
+    // 6. SEKTÖR KULLANIM SENARYOSU SEKMELERİ
+    const USE_CASES = {
+      'uc-lojistik': {
+        badge: 'LOJİSTİK & FİLO OPERASYONLARI',
+        title: 'Yük ve Boş Araç İlanlarını Bölge Gruplarına Anında Dağıtın',
+        desc: 'Operasyon personelinin aynı yük ilanını 150 farklı nakliye grubuna tek tek kopyalaması dakikalar sürer. Vekto ile güzergâh şablonunu seçin, tek tıkla yayınlayın.',
+        bullets: [
+          'Hat bazlı grup klasörleri (Marmara, Ege, İç Anadolu, Doğu)',
+          'Araç bulunduğunda yayını anında durdurma ve düzenleme',
+          'Ekip içi çoklu operatör yönetimi ve günlük gönderim raporu'
+        ],
+        preview: 'GEBZE → İZMİR / MANİSA<br/>13.60 Açık / Kapalı Tır İhtiyacı<br/>Yükleme: Bugün 16:00 · Tonaj: 22 Ton<br/>Operasyon: 05XX XXX XX XX'
+      },
+      'uc-toptan': {
+        badge: 'TOPTAN TİCARET & BAYİ AĞLARI',
+        title: 'Fiyat Listeleri, Kampanya ve Stok Duyurularını Bayilere Eşzamanlı İletin',
+        desc: 'Döviz veya hammadde hareketlerinde değişen güncel fiyatları ve yeni gelen stokları yüzlerce bayi grubuna saniyeler içinde eksiksiz duyurun.',
+        bullets: [
+          'Bölge veya bayi segmentine göre ayrı duyuru grupları',
+          'Sabit şablonlarla sıfır yazım hatası ve kurumsal dil birliği',
+          'Mesai saatleri içinde hızlı ve kontrollü kampanya yayını'
+        ],
+        preview: 'GÜNCEL STOK & FİYAT LİSTESİ<br/>A Grubu ürünlerde yeni sevkiyat girişi tamamlandı.<br/>15:00 öncesi siparişler aynı gün sevk edilir.<br/>Sipariş Hattı: 05XX XXX XX XX'
+      },
+      'uc-servis': {
+        badge: 'SAHA TEKNİK SERVİS & MONTAJ',
+        title: 'Arıza ve Kurulum Taleplerini Bölge Ekiplerine Anında Yönlendirin',
+        desc: 'Saha teknisyenleri ve taşeron montaj ekiplerinin yer aldığı onlarca WhatsApp grubunda iş atamalarını standart formatta paylaşın.',
+        bullets: [
+          'İl ve ilçe bazlı teknik servis grup şablonları',
+          'Acil arıza kodlarıyla hızlı ekip mobilizasyonu',
+          'Vardiya ve ekip lideri bazlı ayrı kullanıcı erişimi'
+        ],
+        preview: 'SAHA İŞ EMRİ · ANKARA (OSTİM)<br/>Endüstriyel kazan periyodik bakım talebi.<br/>Müsait teknik ekip konum paylaşabilir.<br/>Koordinasyon: 05XX XXX XX XX'
+      },
+      'uc-insaat': {
+        badge: 'İNŞAAT & YAPI MALZEMESİ TEDARİK',
+        title: 'Şantiye Malzeme Taleplerini ve Sevkiyat Programlarını Hızlandırın',
+        desc: 'Tedarikçi, hafriyat, beton ve nakliye gruplarına günlük şantiye ihtiyaçlarını tek panelden yayınlayarak teklif toplama süresini kısaltın.',
+        bullets: [
+          'Malzeme kategorisine göre tedarikçi grup listeleri',
+          'Günlük sevkiyat saati ve şantiye koordinat şablonları',
+          'Satın alma ekibi için merkezi kontrol ve log kaydı'
+        ],
+        preview: 'ŞANTİYE TEDARİK TALEBİ · TUZLA<br/>24 Ton Nervürlü İnşaat Demiri sevkiyatı.<br/>Teslimat: Yarın 08:30 şantiye sahası.<br/>Satın Alma: 05XX XXX XX XX'
+      },
+      'uc-emlak': {
+        badge: 'EMLAK & TİCARİ PORTFÖY AĞLARI',
+        title: 'Yeni Portföy ve Alıcı Taleplerini Paylaşım Gruplarına Yayınlayın',
+        desc: 'Bölgesel emlak danışmanı ve yatırımcı gruplarında portföylerinizi profesyonel kalıplarla paylaşın, müşteri fırsatlarını kaçırmayın.',
+        bullets: [
+          'İlçe ve portföy tipine (Ticari, Arsa, Konut) göre gruplama',
+          'Satılan veya kiralanan portföyün yayınını anında durdurma',
+          'Ofis danışmanları için ortak kurumsal şablon kütüphanesi'
+        ],
+        preview: 'YENİ TİCARİ PORTFÖY · HADIMKÖY<br/>3.200 m² Kapalı Alan · 9m H · Kiralık Fabrika<br/>Paylaşıma açıktır, sunum dosyası hazırdır.<br/>Danışman: 05XX XXX XX XX'
+      }
+    };
+
+    document.querySelectorAll('.uc-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.uc-tab').forEach((t) => {
+          t.className = 'uc-tab px-4 py-2.5 rounded-full text-xs sm:text-sm font-semibold bg-white dark:bg-white/[0.05] border border-slate-200 dark:border-white/10 text-slate-700 dark:text-zinc-300 transition-all';
+        });
+        tab.className = 'uc-tab px-4 py-2.5 rounded-full text-xs sm:text-sm font-bold bg-slate-900 dark:bg-white text-white dark:text-obsidian transition-all';
+
+        const d = USE_CASES[tab.dataset.tab];
+        if (!d) return;
+        document.getElementById('ucBadge').textContent = d.badge;
+        document.getElementById('ucTitle').textContent = d.title;
+        document.getElementById('ucDesc').textContent = d.desc;
+        document.getElementById('ucPreviewMsg').innerHTML = d.preview;
+        document.getElementById('ucBullets').innerHTML = d.bullets
+          .map((b) => `<li class="flex items-center gap-2.5"><span class="text-emerald-600 dark:text-emerald-400 font-bold">✓</span> ${b}</li>`)
+          .join('');
+      });
+    });
+
+    // 7. AYLIK / YILLIK FİYAT GEÇİŞİ
+    function setBilling(mode) {
+      const mBtn = document.getElementById('billMonthly');
+      const yBtn = document.getElementById('billYearly');
+      const activeCls = 'px-4 py-2 rounded-xl text-xs font-bold bg-white dark:bg-obsidian text-slate-900 dark:text-white shadow-sm transition-all';
+      const idleCls = 'px-4 py-2 rounded-xl text-xs font-bold text-slate-600 dark:text-zinc-400 transition-all';
+      mBtn.className = mode === 'monthly' ? activeCls : idleCls;
+      yBtn.className = mode === 'yearly' ? activeCls : idleCls;
+
+      document.querySelectorAll('.price-val').forEach((el) => {
+        el.textContent = el.dataset[mode];
+      });
+    }
+
+    // 8. SSS AKORDEON
+    document.querySelectorAll('.faq-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ans = btn.nextElementSibling;
+        const icon = btn.querySelector('.faq-icon');
+        const isOpen = !ans.classList.contains('hidden');
+        ans.classList.toggle('hidden');
+        icon.textContent = isOpen ? '+' : '−';
+      });
+    });
+
+    // 9. TOPLANTI PLANLAYICI (ARALIK 2026 TAKVİM & SAAT SLOTLARI)
+    const WEEKDAYS = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+    const AVAILABLE_DAYS = [17, 18, 21, 22, 23, 24, 25, 28, 29, 30, 31];
+    const TIME_SLOTS = ['10:00', '10:30', '11:00', '11:30', '14:00', '14:30', '15:00'];
+    let selectedDay = 17;
+    let selectedSlot = '10:00';
+
+    function formatDayLabel(day) {
+      // Aralık 2026: 1 Aralık 2026 Salı'dır (dayIndex = (day + 1) % 7)
+      const d = new Date(2026, 11, day);
+      return `${day} Aralık ${WEEKDAYS[d.getDay()]}şembe`.replace('Perşembeşembe', 'Perşembe').replace('Çarşambaşembe', 'Çarşamba').replace('Salısembe', 'Salı').replace('Pazartesisembe', 'Pazartesi').replace('Cumafşembe', 'Cuma').replace('Cumartesifşembe', 'Cumartesi').replace('Pazarşembe', 'Pazar');
+    }
+
+    function renderCalendar() {
+      const grid = document.getElementById('calendarGrid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      // Aralık 2026 Pazartesi hizalaması için 1 boş hücre (1 Aralık = Salı)
+      for (let i = 0; i < 1; i++) {
+        const spacer = document.createElement('div');
+        grid.appendChild(spacer);
+      }
+
+      for (let day = 1; day <= 31; day++) {
+        const isAvail = AVAILABLE_DAYS.includes(day);
+        const isSel = day === selectedDay;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = day;
+        btn.disabled = !isAvail;
+
+        if (isSel) {
+          btn.className = 'h-9 w-9 mx-auto rounded-full bg-emerald-600 text-white font-bold shadow-md shadow-emerald-600/25 transition-all';
+        } else if (isAvail) {
+          btn.className = 'h-9 w-9 mx-auto rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 font-semibold transition-all';
+        } else {
+          btn.className = 'h-9 w-9 mx-auto rounded-full text-slate-300 dark:text-zinc-600 cursor-default';
+        }
+
+        if (isAvail) {
+          btn.addEventListener('click', () => {
+            selectedDay = day;
+            renderCalendar();
+            renderTimeSlots();
+          });
+        }
+        grid.appendChild(btn);
+      }
+
+      const d = new Date(2026, 11, selectedDay);
+      const dayNames = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+      document.getElementById('selectedDateLabel').textContent = `${selectedDay} Aralık ${dayNames[d.getDay()]}`;
+    }
+
+    function renderTimeSlots() {
+      const list = document.getElementById('timeSlotsList');
+      if (!list) return;
+      list.innerHTML = '';
+
+      TIME_SLOTS.forEach((slot) => {
+        const active = slot === selectedSlot;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = slot;
+        btn.className = active
+          ? 'w-full py-2 px-3 rounded-xl border border-emerald-600 bg-emerald-600 text-white font-mono text-xs font-bold shadow-sm transition-all'
+          : 'w-full py-2 px-3 rounded-xl border border-emerald-500/35 hover:border-emerald-500 hover:bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 font-mono text-xs font-semibold transition-all';
+        btn.addEventListener('click', () => {
+          selectedSlot = slot;
+          renderTimeSlots();
+        });
+        list.appendChild(btn);
+      });
+    }
+
+    function confirmMeeting() {
+      const name = document.getElementById('meetNameInput').value.trim() || 'Misafir Ekip';
+      const contact = document.getElementById('meetContactInput').value.trim() || 'İletişim bilgisi iletildi';
+      const dateText = document.getElementById('selectedDateLabel').textContent;
+      document.getElementById('meetingConfirmBox').classList.add('hidden');
+      document.getElementById('meetingDoneBox').classList.remove('hidden');
+      document.getElementById('meetingSummaryText').textContent =
+        `${name} için ${dateText} saat ${selectedSlot} (GMT+3, 30 dk) görüşme talebi alındı. Bağlantı bilgisi (${contact}) paylaşılacaktır.`;
+    }
+
+    function resetMeetingForm() {
+      document.getElementById('meetingDoneBox').classList.add('hidden');
+      document.getElementById('meetingConfirmBox').classList.remove('hidden');
+    }
+
+    renderCalendar();
+    renderTimeSlots();
+
+    // 10. İLETİŞİM & MODAL KONTROLLERİ
+    function submitContactForm(e) {
+      e.preventDefault();
+      document.getElementById('contactSuccess').classList.remove('hidden');
+      e.target.reset();
+    }
+
+    function openDemoModal(title) {
+      document.getElementById('demoModalTitle').textContent = title || 'Ücretsiz Demo & Kurulum İste';
+      document.getElementById('demoForm').classList.remove('hidden');
+      document.getElementById('demoSuccess').classList.add('hidden');
+      const m = document.getElementById('demoModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeDemoModal() {
+      const m = document.getElementById('demoModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    function submitDemoForm(e) {
+      e.preventDefault();
+      document.getElementById('demoForm').classList.add('hidden');
+      document.getElementById('demoSuccess').classList.remove('hidden');
+    }
+
+    function openKvkkModal(title) {
+      if (title) document.getElementById('kvkkModalTitle').textContent = title;
+      const m = document.getElementById('kvkkModal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeKvkkModal() {
+      const m = document.getElementById('kvkkModal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+  </script>
+</body>
+</html>
